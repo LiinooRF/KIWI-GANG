@@ -145,6 +145,7 @@ function Login() {
     <section className="formulario">
       <h2>Usuarios de prueba</h2>
       <p>Estos usuarios son de prueba para revisar el sitio y entrar al panel de administración.</p>
+      <div className= "tabla-scroll">
       <table className="tabla-paquetes">
         <tbody>
           <tr>
@@ -169,6 +170,7 @@ function Login() {
           </tr>
         </tbody>
       </table>
+      </div>
     </section>
   </main>
   </>

@@ -23,6 +23,7 @@ function Carrito() {
 
       {error && <p className="error">{error}</p>}
 
+    <div className="tabla-scroll">
       <table className="tabla-paquetes">
         <thead>
           <tr>
@@ -77,12 +78,13 @@ function Carrito() {
           })}
         </tbody>
       </table>
+      </div>
 
       <p><strong>Total: ${total}</strong></p>
 
-      <div className="mt-3">
+      <div className="mt-3 d-flex flex-wrap gap-2">
         <button className="boton" onClick={() => { setError(''); vaciarCarrito() }}>Vaciar carrito</button>
-        <Link to="/checkout" className="boton" style={{ marginLeft: '10px' }}>Ir a pagar</Link>
+        <Link to="/checkout" className="boton">Ir a pagar</Link>
       </div>
     </div>
   )
