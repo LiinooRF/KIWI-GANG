@@ -42,6 +42,12 @@ main {
   padding: 24px 16px;
 }
 
+/* casi todas las paginas traen un main dentro del main del layout, esto evita el doble padding */
+main main {
+  padding: 0;
+  max-width: none;
+}
+
 .hero {
   background-color: white;
   border-radius: 8px;
@@ -215,7 +221,9 @@ footer a {
    el color de los inputs y el select de las comunas */
 
 .registro-form {
-  width: 400px;
+  /* ocupa todo el ancho pero nunca pasa de 400px */
+  width: 100%;
+  max-width: 400px;
   margin: 0 auto;
 }
 
@@ -504,6 +512,10 @@ footer a {
   overscroll-behavior-x: contain; /* evita que el scroll se escape de la pagina y termine rebotando*/
 }
 
+/* las tablas no se aplastan, si no caben se hace scroll al lado */
+.tabla-scroll .tabla-paquetes {
+  min-width: 600px;
+}
 
 /* tabla admin */
 
@@ -771,6 +783,18 @@ footer a {
   color: var(--verde-oscuro);
   font-size: 0.8rem;
   margin-bottom: 3px;
+}
+
+/* blogs en celular, imagen y titulo mas chicos para que quepan en el boton del acordeon */
+@media (max-width: 576px) {
+  .accordion-button img {
+    width: 70px;
+    flex-shrink: 0; /* evita que la imagen se aplaste cuando el titulo es largo */
+  }
+
+  .tituloBlog {
+    font-size: 1.25rem;
+  }
 }
   
 }
