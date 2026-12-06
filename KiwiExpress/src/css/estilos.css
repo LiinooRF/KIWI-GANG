@@ -215,7 +215,9 @@ footer a {
    el color de los inputs y el select de las comunas */
 
 .registro-form {
-  width: 400px;
+  /* ocupa todo el ancho pero nunca pasa de 400px */
+  width: 100%;
+  max-width: 400px;
   margin: 0 auto;
 }
 
@@ -504,6 +506,10 @@ footer a {
   overscroll-behavior-x: contain; /* evita que el scroll se escape de la pagina y termine rebotando*/
 }
 
+/* las tablas no se aplastan, si no caben se hace scroll al lado */
+.tabla-scroll .tabla-paquetes {
+  min-width: 600px;
+}
 
 /* tabla admin */
 
