@@ -97,7 +97,7 @@ function Login() {
               <input 
               type="email" 
               className="form-control" 
-              id="email" 
+              id="email" autoComplete="email" 
               name="email"
               pattern=".+@(duoc.cl|profesor.duoc.cl|gmail.com)"
               required
@@ -117,7 +117,7 @@ function Login() {
               <input 
               type="password" 
               className="form-control" 
-              id="password" 
+              id="password" autoComplete="current-password" 
               name="password"
               minLength="4"
               maxLength="10"

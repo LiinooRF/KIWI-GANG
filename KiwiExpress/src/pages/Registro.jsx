@@ -81,7 +81,7 @@ function Registro() {
             <input 
             type="text"
             className="form-control" 
-            id="rut" 
+            id="rut" autoComplete="off" 
             name="rut"
             pattern="[0-9]{6,8}[0-9Kk]"
             minLength="7"
@@ -101,12 +101,12 @@ function Registro() {
 
           <div className="mt-3">
             <label htmlFor="nombre" className="form-label">Nombre</label>
-            <input type="text" className="form-control" id="nombre" name="nombre" required></input>
+            <input type="text" className="form-control" id="nombre" autoComplete="given-name" name="nombre" required></input>
           </div>
 
           <div className="mt-3">
               <label htmlFor="apellidos" className="form-label">Apellidos</label>
-              <input type="text" className="form-control" id="apellidos" name="apellidos" required></input>
+              <input type="text" className="form-control" id="apellidos" autoComplete="family-name" name="apellidos" required></input>
           </div>
 
           
@@ -115,7 +115,7 @@ function Registro() {
               <input 
               type="email" 
               className="form-control" 
-              id="email" 
+              id="email" autoComplete="email" 
               name="email"
               pattern=".+@(duoc.cl|profesor.duoc.cl|gmail.com)"
               required
@@ -136,7 +136,7 @@ function Registro() {
               <input 
               type="password" 
               className="form-control" 
-              id="password" 
+              id="password" autoComplete="new-password" 
               name="password"
               minLength="4"
               maxLength="10"
@@ -161,7 +161,7 @@ function Registro() {
               <input 
               type="password" 
               className="form-control" 
-              id="passwordverify" 
+              id="passwordverify" autoComplete="new-password" 
               name="passwordverify" 
               required
               value={passwordVerify}
@@ -178,12 +178,12 @@ function Registro() {
 
           <div className="mt-3">
               <label htmlFor="telefono" className="form-label">Teléfono (Opcional)</label>
-              <input type="text" className="form-control" id="telefono" name="telefono"></input>
+              <input type="text" className="form-control" id="telefono" autoComplete="tel" name="telefono"></input>
           </div>
 
           <div className="mt-3">
               <label htmlFor="direccion" className="form-label">Dirección</label>
-              <input type="text" className="form-control" id="direccion" name="direccion" required></input>
+              <input type="text" className="form-control" id="direccion" autoComplete="street-address" name="direccion" required></input>
           </div>
 
           <div className="mt-3">
