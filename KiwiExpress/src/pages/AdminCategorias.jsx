@@ -1,22 +1,32 @@
-import { useState } from 'react'
-import { listarCategorias, agregarCategoria, eliminarCategoria, listarProductos } from '../data/db.js'
+import { useEffect, useState } from 'react'
+import { pedirApi } from '../data/auth.js'
 
 function AdminCategorias() {
-  // En el estado se guarda una COPIA de la lista ([...]). db.js modifica su propio arreglo
-  // con push, y si el estado apuntara a ese mismo arreglo, React no notaría el cambio
-  // y la pantalla no se actualizaría.
-  const [categorias, setCategorias] = useState(() => [...listarCategorias()])
+  // Las categorías ahora vienen del backend
+  const [categorias, setCategorias] = useState([])
   const [nombre, setNombre] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [error, setError] = useState('')
   const [mensaje, setMensaje] = useState('')
 
-  // Vuelve a leer la lista desde db.js y actualiza la pantalla
-  function refrescar() {
-    setCategorias([...listarCategorias()])
+  // Pide la lista al api y actualiza la pantalla
+  async function refrescar() {
+    try {
+      const respuesta = await pedirApi('/categorias')
+      if (respuesta.ok) {
+        setCategorias(await respuesta.json())
+      }
+    } catch {
+      setError('No se pudo conectar con el servidor.')
+    }
   }
 
-  function handleAgregar(e) {
+  // Se cargan las categorías al entrar a la página
+  useEffect(() => {
+    refrescar()
+  }, [])
+
+  async function handleAgregar(e) {
     e.preventDefault()
     setError('')
     setMensaje('')
@@ -35,31 +45,41 @@ function AdminCategorias() {
       return
     }
 
-    agregarCategoria({ nombre: nombreLimpio, descripcion: descripcion.trim() })
-    refrescar()
+    const respuesta = await pedirApi('/categorias', {
+      method: 'POST',
+      body: JSON.stringify({ nombre: nombreLimpio, descripcion: descripcion.trim() })
+    })
+    // la validación de nombre repetido también está en el backend (409)
+    if (!respuesta.ok) {
+      setError(respuesta.status === 409 ? 'Ya existe una categoría con ese nombre.' : 'No se pudo agregar la categoría.')
+      return
+    }
+    await refrescar()
     setNombre('')
     setDescripcion('')
     setMensaje('Categoría "' + nombreLimpio + '" agregada.')
   }
 
-  function handleEliminar(categoria) {
+  async function handleEliminar(categoria) {
     setError('')
     setMensaje('')
-
-    // Cada producto guarda el NOMBRE de su categoría. Si se borrara una que está en uso,
-    // esos productos quedarían con una categoría que ya no existe.
-    const enUso = listarProductos().filter((p) => p.categoria === categoria.nombre).length
-    if (enUso > 0) {
-      setError('No se puede eliminar "' + categoria.nombre + '": tiene ' + enUso + ' producto(s) asignado(s).')
-      return
-    }
 
     if (!window.confirm('¿Eliminar la categoría "' + categoria.nombre + '"?')) {
       return
     }
 
-    eliminarCategoria(categoria.id)
-    refrescar()
+    // El backend no deja borrar una categoría que todavía tiene productos (responde 409),
+    // así esos productos no quedan apuntando a una categoría que ya no existe.
+    const respuesta = await pedirApi('/categorias/' + categoria.id, { method: 'DELETE' })
+    if (respuesta.status === 409) {
+      setError('No se puede eliminar "' + categoria.nombre + '": tiene productos asignados.')
+      return
+    }
+    if (!respuesta.ok) {
+      setError('No se pudo eliminar la categoría.')
+      return
+    }
+    await refrescar()
     setMensaje('Categoría "' + categoria.nombre + '" eliminada.')
   }
 
@@ -76,12 +96,12 @@ function AdminCategorias() {
             <div className="col-md-4">
               <label htmlFor="nombreCategoria" className="form-label">Nombre</label>
               <input type="text" className="form-control" id="nombreCategoria"
-                maxLength="50" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+                maxLength="50" autoComplete="off" value={nombre} onChange={(e) => setNombre(e.target.value)} />
             </div>
             <div className="col-md-8">
               <label htmlFor="descripcionCategoria" className="form-label">Descripción (opcional)</label>
               <input type="text" className="form-control" id="descripcionCategoria"
-                maxLength="150" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+                maxLength="150" autoComplete="off" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
             </div>
           </div>
           <button className="btn btn-success mt-3" type="submit">Agregar categoría</button>
