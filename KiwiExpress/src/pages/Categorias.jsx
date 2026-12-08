@@ -52,7 +52,7 @@ function Categorias() {
 
       {/*Botones de filtro */}
       {/*Logica para boton custom Todos, de ser true cambia su color para indicarlo y le da el valor a la const categoriaActiva*/}
-      <div className="d-flex justify-content-center gap-2">
+      <div className="d-flex flex-wrap justify-content-center gap-2">
         <button
         type="button"
         className={`btn ${categoriaActiva ==='Todos' ? 'btn-success' : 'btn-outline-success'}`}
