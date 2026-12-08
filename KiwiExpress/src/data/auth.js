@@ -48,10 +48,45 @@ export async function iniciarSesionApi(correo, contrasena) {
   return { nombre: datos.nombre, correo: datos.correo, rol: datos.rol }
 }
 
+// true si al token le quedan menos de 10 minutos de vida (exp viene en segundos)
+export function tokenPorVencer(token) {
+  try {
+    const parte = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const datos = JSON.parse(atob(parte))
+    return datos.exp * 1000 - Date.now() < 10 * 60 * 1000
+  } catch {
+    return false
+  }
+}
+
+// Le pide al api un token nuevo usando el que todavia esta vigente.
+// Si sale bien guarda el nuevo y devuelve true, si no devuelve false.
+export async function renovarToken() {
+  const token = obtenerToken()
+  if (!token) {
+    return false
+  }
+  const respuesta = await fetch(`${API_URL}/auth/renovar`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` }
+  })
+  if (!respuesta.ok) {
+    return false
+  }
+  const datos = await respuesta.json()
+  guardarToken(datos.token)
+  return true
+}
+
 // Igual que fetch pero agrega el header Authorization: Bearer con el token.
+// Si al token le queda poco lo renueva antes, asi la sesion no se corta mientras se usa la pagina.
 // Si el api responde 401 (token vencido o malo) se borra el token y se manda al login.
 export async function pedirApi(ruta, opciones = {}) {
   const headers = { 'Content-Type': 'application/json', ...opciones.headers }
+  const actual = obtenerToken()
+  if (actual && tokenVigente(actual) && tokenPorVencer(actual)) {
+    await renovarToken()
+  }
   const token = obtenerToken()
   if (token) {
     headers.Authorization = `Bearer ${token}`

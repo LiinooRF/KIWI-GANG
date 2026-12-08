@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useCarrito } from '../context/CarritoContext.jsx'
-import { obtenerSesion, buscarProductoPorId, agregarOrden, descontarStock } from '../data/db.js'
+import { obtenerSesion, agregarOrden } from '../data/db.js'
+import { pedirApi, obtenerToken, tokenVigente } from '../data/auth.js'
 import comunas from "../js/comunas";
 
 function Checkout() {
@@ -44,7 +45,7 @@ function pagoAprobado() {
     return Math.random() < 0.75
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
     setValidated(true)
     setErrorStock('')
@@ -53,14 +54,10 @@ function pagoAprobado() {
       return
     }
 
-    // Revisa el stock otra vez: pudo cambiar desde que se agregó al carrito.
-    // find devuelve el primer servicio que ya no alcanza, o undefined si todos alcanzan.
-    const sinStock = carrito.find((item) => {
-      const producto = buscarProductoPorId(item.id)
-      return producto === null || item.cantidad > producto.stock
-    })
-    if (sinStock) {
-      setErrorStock('No hay stock suficiente de "' + sinStock.nombre + '". Ajusta la cantidad en el carrito.')
+    // Para guardar la orden en el backend hay que tener la sesión iniciada (el api pide el token)
+    const token = obtenerToken()
+    if (!token || !tokenVigente(token)) {
+      setErrorStock('Para comprar tienes que iniciar sesión.')
       return
     }
 
@@ -71,15 +68,31 @@ function pagoAprobado() {
       return
     }
 
-    // Pago aprobado. El orden importa: primero se guarda la orden (con una copia de lo
-    // comprado), luego se descuenta el stock y al final se vacía el carrito.
+    // Pago aprobado: se crea la orden en el backend. El api revisa el stock de cada producto,
+    // lo descuenta y calcula el total, todo en una transacción (si falla uno no se guarda nada).
+    const respuesta = await pedirApi('/ordenes', {
+      method: 'POST',
+      body: JSON.stringify({
+        detalles: carrito.map((item) => ({ producto: { id: item.id }, cantidad: item.cantidad }))
+      })
+    })
+    if (respuesta.status === 400) {
+      setErrorStock('No hay stock suficiente de alguno de los servicios. Ajusta la cantidad en el carrito.')
+      return
+    }
+    if (!respuesta.ok) {
+      setErrorStock('No se pudo registrar la compra, intenta de nuevo.')
+      return
+    }
+
+    // La boleta con la dirección de entrega se guarda en el navegador para mostrarla
+    // en la página de pago correcto (la dirección no se guarda en el backend).
     const orden = agregarOrden({
       cliente: { nombre: datos.nombre, apellidos: datos.apellidos, correo: datos.correo, telefono: datos.telefono },
       direccion: { calle: datos.calle, depto: datos.depto, region: datos.region, comuna: datos.comuna, indicaciones: datos.indicaciones },
       items: carrito.map((item) => ({ id: item.id, nombre: item.nombre, precio: item.precio, cantidad: item.cantidad })),
       total: total
     })
-    carrito.forEach((item) => descontarStock(item.id, item.cantidad))
     vaciarCarrito()
     navigate('/pago-correcto/' + orden.numero)
   }
@@ -136,14 +149,14 @@ function pagoAprobado() {
           <div className="row g-3">
             <div className="col-md-6">
               <label htmlFor="nombre" className="form-label">Nombre</label>
-              <input type="text" className="form-control" id="nombre" name="nombre"
+              <input type="text" className="form-control" id="nombre" name="nombre" autoComplete="given-name"
                 required maxLength="100" value={datos.nombre} onChange={handleChange} />
               <div className="invalid-feedback">Ingresa tu nombre.</div>
             </div>
 
             <div className="col-md-6">
               <label htmlFor="apellidos" className="form-label">Apellidos</label>
-              <input type="text" className="form-control" id="apellidos" name="apellidos"
+              <input type="text" className="form-control" id="apellidos" name="apellidos" autoComplete="family-name"
                 required maxLength="100" value={datos.apellidos} onChange={handleChange} />
               <div className="invalid-feedback">Ingresa tus apellidos.</div>
             </div>
@@ -151,7 +164,7 @@ function pagoAprobado() {
             <div className="col-md-6">
               <label htmlFor="correo" className="form-label">Correo electrónico</label>
               {/* Mismo pattern de dominios que usan Registro y Contacto */}
-              <input type="email" className="form-control" id="correo" name="correo"
+              <input type="email" className="form-control" id="correo" name="correo" autoComplete="email"
                 pattern=".+@(duoc.cl|profesor.duoc.cl|gmail.com)"
                 required maxLength="100" value={datos.correo} onChange={handleChange} />
               <div className="invalid-feedback">Ingresa un correo admitido (@duoc.cl, @profesor.duoc.cl o @gmail.com).</div>
@@ -159,7 +172,7 @@ function pagoAprobado() {
 
             <div className="col-md-6">
               <label htmlFor="telefono" className="form-label">Teléfono (opcional)</label>
-              <input type="tel" className="form-control" id="telefono" name="telefono"
+              <input type="tel" className="form-control" id="telefono" name="telefono" autoComplete="tel"
                 maxLength="15" value={datos.telefono} onChange={handleChange} />
             </div>
           </div>
@@ -168,14 +181,14 @@ function pagoAprobado() {
           <div className="row g-3">
             <div className="col-md-8">
               <label htmlFor="calle" className="form-label">Calle y número</label>
-              <input type="text" className="form-control" id="calle" name="calle"
+              <input type="text" className="form-control" id="calle" name="calle" autoComplete="address-line1"
                 required maxLength="150" value={datos.calle} onChange={handleChange} />
               <div className="invalid-feedback">Ingresa la calle y el número.</div>
             </div>
 
             <div className="col-md-4">
               <label htmlFor="depto" className="form-label">Depto (opcional)</label>
-              <input type="text" className="form-control" id="depto" name="depto"
+              <input type="text" className="form-control" id="depto" name="depto" autoComplete="address-line2"
                 maxLength="20" value={datos.depto} onChange={handleChange} />
             </div>
 
@@ -210,7 +223,13 @@ function pagoAprobado() {
             </div>
           </div>
           
-          {errorStock && <p className="error">{errorStock}</p>}
+          {errorStock && (
+            <p className="error">
+              {errorStock}{' '}
+              {/* si el problema es que no hay sesión, se deja el link al login a mano */}
+              {errorStock.includes('sesión') && <Link to="/login">Iniciar sesión</Link>}
+            </p>
+          )}
           <button className="btn btn-success mt-4" type="submit">Continuar al pago</button>
           <Link to="/carrito" className="btn btn-outline-secondary mt-4 ms-2">Volver al carrito</Link>
         </form>

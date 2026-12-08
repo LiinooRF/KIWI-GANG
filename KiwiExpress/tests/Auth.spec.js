@@ -1,7 +1,7 @@
 // Pruebas de auth.js. No hay backend corriendo, asi que fetch se reemplaza con un espia
 // (spyOn) que devuelve la respuesta que queremos probar.
 import {
-  iniciarSesionApi, pedirApi, tokenVigente, obtenerToken, guardarToken, borrarToken
+  iniciarSesionApi, pedirApi, tokenVigente, tokenPorVencer, obtenerToken, guardarToken, borrarToken
 } from '../src/data/auth.js'
 
 // Arma un token falso con la forma de un jwt (la firma no importa en el frontend)
@@ -62,5 +62,25 @@ describe('auth.js', () => {
     expect(tokenVigente(tokenFalso(-10))).toBeFalse()
     expect(tokenVigente('cualquier-cosa')).toBeFalse()
     expect(tokenVigente(null)).toBeFalse()
+  })
+
+  it('sabe si al token le queda poco', () => {
+    expect(tokenPorVencer(tokenFalso(5 * 60))).toBeTrue()
+    expect(tokenPorVencer(tokenFalso(3600))).toBeFalse()
+  })
+
+  it('renueva el token antes de llamar si esta por vencer', async () => {
+    guardarToken(tokenFalso(5 * 60))
+    const nuevo = tokenFalso(3600)
+    // la primera llamada es la renovacion y la segunda la que pidio la pagina
+    const espia = spyOn(window, 'fetch').and.returnValues(
+      respuesta(200, { token: nuevo, nombre: 'Rodrigo', correo: 'admin@kiwi.cl', rol: 'administrador' }),
+      respuesta(200, [])
+    )
+    await pedirApi('/ordenes')
+
+    expect(espia.calls.first().args[0]).toContain('/auth/renovar')
+    expect(obtenerToken()).toBe(nuevo)
+    expect(espia.calls.mostRecent().args[1].headers.Authorization).toBe('Bearer ' + nuevo)
   })
 })
