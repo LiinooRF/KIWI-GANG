@@ -32,7 +32,7 @@ function Contacto() {
           <form noValidate onSubmit={handleSubmit} className={`login-form ${validated ? "was-validated" : ""}`}>
               <div className="mt-3">
                 <label htmlFor="nombre" className="form-label">Nombre</label>
-                <input type="text" className="form-control" id="nombre" name="nombre" required maxLength="100"/>
+                <input type="text" className="form-control" id="nombre" autoComplete="name" name="nombre" required maxLength="100"/>
               </div>
 
               <div className="mt-3">
@@ -40,7 +40,7 @@ function Contacto() {
                   <input 
                   type="email" 
                   className="form-control" 
-                  id="email" 
+                  id="email" autoComplete="email" 
                   name="email"
                   pattern=".+@(duoc.cl|profesor.duoc.cl|gmail.com)"
                   required

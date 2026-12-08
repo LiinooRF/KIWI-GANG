@@ -1,9 +1,18 @@
-import { listarOrdenes } from '../data/db.js'
+import { useEffect, useState } from 'react'
+import { pedirApi } from '../data/auth.js'
 
 const pesos = (n) => '$' + n.toLocaleString('es-CL')
 
 function AdminReportes() {
-  const ordenes = listarOrdenes()
+  // Los reportes se calculan con las órdenes reales guardadas en el backend
+  const [ordenes, setOrdenes] = useState([])
+
+  useEffect(() => {
+    pedirApi('/ordenes')
+      .then((respuesta) => (respuesta.ok ? respuesta.json() : []))
+      .then(setOrdenes)
+      .catch(() => setOrdenes([]))
+  }, [])
 
   let totalVendido = 0
   let unidadesVendidas = 0
@@ -14,15 +23,17 @@ function AdminReportes() {
   for (const orden of ordenes) {
     totalVendido += orden.total
 
-    for (const item of orden.items) {
-      unidadesVendidas += item.cantidad
+    for (const detalle of orden.detalles) {
+      unidadesVendidas += detalle.cantidad
+      const id = detalle.producto ? detalle.producto.id : 0
+      const nombre = detalle.producto ? detalle.producto.nombre : '-'
 
       // La primera vez que aparece un producto se crea su fila con todo en 0
-      if (!ventasPorProducto[item.id]) {
-        ventasPorProducto[item.id] = { id: item.id, nombre: item.nombre, unidades: 0, ingresos: 0 }
+      if (!ventasPorProducto[id]) {
+        ventasPorProducto[id] = { id: id, nombre: nombre, unidades: 0, ingresos: 0 }
       }
-      ventasPorProducto[item.id].unidades += item.cantidad
-      ventasPorProducto[item.id].ingresos += item.precio * item.cantidad
+      ventasPorProducto[id].unidades += detalle.cantidad
+      ventasPorProducto[id].ingresos += detalle.subtotal
     }
   }
 

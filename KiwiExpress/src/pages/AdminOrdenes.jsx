@@ -1,13 +1,28 @@
-import { Fragment, useState } from 'react'
-import { listarOrdenes } from '../data/db.js'
+import { Fragment, useEffect, useState } from 'react'
+import { pedirApi } from '../data/auth.js'
 
 // Formatea un número como pesos chilenos con separador de miles: 65350 -> $65.350
 const pesos = (n) => '$' + n.toLocaleString('es-CL')
 
 function AdminOrdenes() {
-  // db.js guarda las órdenes de la más antigua a la más nueva. Se copia el arreglo con [...]
-  // antes de darlo vuelta, porque reverse() modifica el arreglo original.
-  const ordenes = [...listarOrdenes()].reverse()
+  // Las órdenes vienen del backend (GET /ordenes, solo admin y vendedor pueden verlas)
+  const [ordenes, setOrdenes] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    pedirApi('/ordenes')
+      .then((respuesta) => {
+        if (!respuesta.ok) {
+          throw new Error()
+        }
+        return respuesta.json()
+      })
+      // el api las entrega de la más antigua a la más nueva, se dan vuelta para ver primero la última
+      .then((datos) => setOrdenes([...datos].reverse()))
+      .catch(() => setError('No se pudieron cargar las órdenes.'))
+      .finally(() => setCargando(false))
+  }, [])
 
   // Número de la orden que tiene la boleta abierta, o null si ninguna.
   // Solo hay una abierta a la vez: abrir otra cierra la anterior.
@@ -25,7 +40,10 @@ function AdminOrdenes() {
       </div>
 
       <section className="admin-panel">
-        {ordenes.length === 0 ? (
+        {error && <div className="alert alert-danger">{error}</div>}
+        {cargando ? (
+          <p>Cargando órdenes...</p>
+        ) : ordenes.length === 0 ? (
           <p>Todavía no hay órdenes. Aparecen aquí cuando un cliente completa una compra.</p>
         ) : (
           <div className="tabla-scroll">
@@ -46,18 +64,18 @@ function AdminOrdenes() {
                   // y es él quien lleva la key.
                   <Fragment key={orden.id}>
                     <tr>
-                      <td>{orden.numero}</td>
+                      <td>{orden.codigo}</td>
                       <td>{new Date(orden.fecha).toLocaleString('es-CL')}</td>
-                      <td>{orden.cliente.nombre} {orden.cliente.apellidos}</td>
+                      <td>{orden.usuario ? orden.usuario.nombre + ' ' + orden.usuario.apellidos : '-'}</td>
                       <td>{pesos(orden.total)}</td>
                       <td>
-                        <button className="btn btn-sm btn-success" onClick={() => alternarBoleta(orden.numero)}>
-                          {abierta === orden.numero ? 'Ocultar boleta' : 'Ver boleta'}
+                        <button className="btn btn-sm btn-success" onClick={() => alternarBoleta(orden.codigo)}>
+                          {abierta === orden.codigo ? 'Ocultar boleta' : 'Ver boleta'}
                         </button>
                       </td>
                     </tr>
 
-                    {abierta === orden.numero && (
+                    {abierta === orden.codigo && (
                       <tr>
                         {/* colSpan="5": la celda ocupa el ancho de las 5 columnas */}
                         <td colSpan="5">
@@ -78,19 +96,12 @@ function AdminOrdenes() {
 
 // Detalle de una orden. Está en este mismo archivo porque solo se usa aquí.
 function Boleta({ orden }) {
-  const dir = orden.direccion
-  // El depto es opcional, por eso solo se agrega si trae algo
-  const direccion = dir.calle + (dir.depto ? ', depto ' + dir.depto : '') + ', ' + dir.comuna + ', ' + dir.region
-
   return (
     <div className="p-2">
-      <h2>Boleta {orden.numero}</h2>
-      <p>
-        <strong>Cliente:</strong> {orden.cliente.nombre} {orden.cliente.apellidos} · {orden.cliente.correo}
-        {orden.cliente.telefono && ' · ' + orden.cliente.telefono}
-      </p>
-      <p><strong>Entrega:</strong> {direccion}</p>
-      {dir.indicaciones && <p><strong>Indicaciones:</strong> {dir.indicaciones}</p>}
+      <h2>Boleta {orden.codigo}</h2>
+      {orden.usuario && (
+        <p><strong>Cliente:</strong> {orden.usuario.nombre} {orden.usuario.apellidos} · {orden.usuario.correo}</p>
+      )}
 
       <table className="tabla-paquetes">
         <thead>
@@ -102,12 +113,13 @@ function Boleta({ orden }) {
           </tr>
         </thead>
         <tbody>
-          {orden.items.map((item) => (
-            <tr key={item.id}>
-              <td>{item.nombre}</td>
-              <td>{pesos(item.precio)}</td>
-              <td>{item.cantidad}</td>
-              <td>{pesos(item.precio * item.cantidad)}</td>
+          {orden.detalles.map((detalle) => (
+            <tr key={detalle.id}>
+              <td>{detalle.producto ? detalle.producto.nombre : '-'}</td>
+              {/* precioUnitario es el precio al momento de comprar, no el de ahora */}
+              <td>{pesos(detalle.precioUnitario)}</td>
+              <td>{detalle.cantidad}</td>
+              <td>{pesos(detalle.subtotal)}</td>
             </tr>
           ))}
         </tbody>

@@ -1,12 +1,24 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listarOrdenes, listarProductos, listarUsuarios, obtenerSesion } from '../data/db.js'
+import { obtenerSesion } from '../data/db.js'
+import { pedirApi } from '../data/auth.js'
 import { secciones } from '../data/seccionesAdmin.js'
 
 function AdminDashboard() {
-  // Los totales son la cantidad de elementos de cada lista guardada en db.js
-  const totalOrdenes = listarOrdenes().length
-  const totalProductos = listarProductos().length
-  const totalUsuarios = listarUsuarios().length
+  // Los totales son la cantidad de elementos de cada lista que devuelve el backend
+  const [totales, setTotales] = useState({ ordenes: 0, productos: 0, usuarios: 0 })
+
+  useEffect(() => {
+    // Pide la lista al api y devuelve cuántos elementos trae (0 si falla)
+    const contar = (ruta) => pedirApi(ruta)
+      .then((respuesta) => (respuesta.ok ? respuesta.json() : []))
+      .then((lista) => lista.length)
+      .catch(() => 0)
+
+    // Promise.all espera las tres llamadas y las hace al mismo tiempo
+    Promise.all([contar('/ordenes'), contar('/productos'), contar('/usuarios')])
+      .then(([ordenes, productos, usuarios]) => setTotales({ ordenes, productos, usuarios }))
+  }, [])
 
   // Si alguien inició sesión se muestra su nombre; si no, "Admin"
   const sesion = obtenerSesion()
@@ -28,15 +40,15 @@ function AdminDashboard() {
 
       <section className="admin-resumen">
         <div className="admin-tarjeta">
-          <span className="numero">{totalOrdenes}</span>
+          <span className="numero">{totales.ordenes}</span>
           <span className="etiqueta">Órdenes</span>
         </div>
         <div className="admin-tarjeta">
-          <span className="numero">{totalProductos}</span>
+          <span className="numero">{totales.productos}</span>
           <span className="etiqueta">Productos</span>
         </div>
         <div className="admin-tarjeta">
-          <span className="numero">{totalUsuarios}</span>
+          <span className="numero">{totales.usuarios}</span>
           <span className="etiqueta">Usuarios</span>
         </div>
       </section>
